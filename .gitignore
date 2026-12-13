@@ -1,0 +1,7 @@
+# Build Artifacts
+build/
+*.o
+*.elf
+
+# logs
+*.log

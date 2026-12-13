@@ -1,0 +1,44 @@
+#include <stdio.h>
+#include "sensor/sensor.h"
+#include "monitor/monitor.h"
+#include "config/config.h"
+
+int main(void){
+    printf("=======INITIALIZING INDUSTRIAL CONDITION MONITORING GATEWAY=======\n");
+
+    printf("=======STARTING LOADING THE MONITORING CONFIGURATIONS=======\n");
+    char *filepath = "config/monitor.conf";
+    monitor_configs monitor_config;
+    int conf_res = monitor_config_read(filepath, &monitor_config);
+    if (conf_res == -1){
+        printf("failed to load the monitor config file");
+        return 1;
+    }
+
+    printf("Temperature Threshold: %.2f\n", monitor_config.temperature_threshold);
+    printf("Vibration Threshold: %.2f\n", monitor_config.vibration_threshold);
+
+    printf("========STARTING SENSOR READING========\n");
+    sensor_reading_t sensor_reading;
+    int result = sensor_read(&sensor_reading);
+
+    if (result ==-1){
+        printf("failed to read sensor data\n");
+        return 1;
+    }
+
+    printf("Tempertaure: %.2f\n", sensor_reading.temperature_c);
+    printf("Vibration: %.2f\n", sensor_reading.vibration_g);
+    printf("Timestamp: %ld\n", (long)sensor_reading.timestamp);
+
+    printf("=======STARTING SENSOR READING EVALUATION MONITORING=======\n");
+    monitor_status_t monitor_status = monitor_evaluate(&sensor_reading);
+
+    if (monitor_status == STATUS_ALERT){
+        printf("Monitor status: ALERT\n");
+    }else if (monitor_status == STATUS_NORMAL){
+        printf("Monitor status: NORMAL\n");
+    }
+
+    return 0;
+}
