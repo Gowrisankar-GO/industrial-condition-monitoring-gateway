@@ -2,11 +2,8 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-#include <ctype.h>
 
-void trim_whitespace(char *str){
-
-}
+const ssize_t init_buf_cap = 32;
 
 int monitor_config_read(const char *filepath, monitor_configs *config){
     if (filepath == NULL || config == NULL){
@@ -19,8 +16,8 @@ int monitor_config_read(const char *filepath, monitor_configs *config){
         return -1;
     }
 
-    char *line = (char *) malloc(256);
-    char *fcptr = fgets(line, sizeof(line), file);
+    char *line = (char *) malloc(init_buf_cap);
+    char *fcptr = fgets(line, init_buf_cap, file);
     if (!fcptr){
         if (ferror(file))
             perror("ferror");
@@ -28,56 +25,80 @@ int monitor_config_read(const char *filepath, monitor_configs *config){
             perror("feof");
 
         fclose(file);
+        free(line);
         return -1;
     }
 
     printf("\n=======File streaming has initialized=======\n\n");
 
-    int i=0;
+    int i=1;
     do{
-        printf("index <%d>; line <%s>\n", i, line);
+        printf("line number <%d>; line <%s>, length <%ld>\n", i, line, strlen(line));
 
         char *_nptr = strchr(line, '\n');
  
         if (_nptr==NULL && !feof(file)){
-            printf("The line is too long...\n");
+            printf("The number of characters in the line is greater than initial buffer capacity <%ld>\n", init_buf_cap);
 
-            char *temp = (char *) realloc(line, 16);
+            short capacity = init_buf_cap/2;
+            char *temp = (char *) realloc(line, init_buf_cap + capacity);
             if (temp==NULL){
                 perror("realloc");
                 fclose(file);
+                free(line);
                 return -1;
             }
-
             line = temp;
 
+            int j=1;
             do{
-                temp = (char *) realloc(line, 16);
-                if (temp==NULL){
-                    perror("realloc");
+                printf("number of times the internal fgets ran <%d> with capacity <%d>\n", j, capacity);
+                ssize_t len = strlen(line);
+                if (fgets(line + len, capacity, file)==NULL){
+                    perror("fegts");
                     fclose(file);
+                    free(line);
                     return -1;
                 }
-                line = temp;
-            }while(strchr(line, '\n')==NULL && !feof(file));
+                j++;
+            }while(!strchr(line, '\n') && !feof(file));
 
         }else{
-            printf("the line is less than or equal to 256 bytes buffer limit\n");
+            printf("the line is less than or equal to  initial buffer capacity %ld bytes buffer limit\n", init_buf_cap);
+        }
+        i++;
+        printf("Final full line output <%s>\n", line);
+
+        int len = strlen(line);
+        printf("Final length of the line <%d>\n", len);
+
+
+        char *commentPtr = strchr(line, '#');
+        if (commentPtr || *line == '\n'){
+            continue;
         }
 
         char *delimiter = strchr(line, '=');
+        if (!delimiter){
+            printf("Syntax error at line: %d\n", i);
+            perror("config_delimiter");
+            fclose(file);
+            free(line);
+            return -1;
+        }
+
         *delimiter = '\0';
-
         char *key = line;
-        char *val= delimiter+1;
 
-        i++;
-    }while(fgets(line, sizeof(line), file) != NULL);
+        char *val = delimiter+1; 
+
+        printf("key: <%s>; val: <%s>\n", key, val);
+    }while(fgets(line, init_buf_cap, file)!=NULL);
 
     if (feof(file))
-        printf("\n=======File stream reached eof=======\n\n");
+        printf("\n=======File streaming reached eof=======\n\n");
 
     fclose(file);
-
+    free(line);
     return 0;
 }
