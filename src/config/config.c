@@ -2,8 +2,36 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include <ctype.h>
 
 const ssize_t init_buf_cap = 32;
+const ssize_t extend_buf_cap = init_buf_cap/2;
+
+void trim_left(char **str){
+    printf("string passed as argument in trim left is <%s>\n", *str);
+    while(**str == ' '){
+        (*str)++;
+    }
+
+    printf("the left trimmed string <%s>\n", *str);
+}
+
+void trim_right(char **str){
+    printf("string passed as argument in trim right is <%s>\n", *str);
+
+    char *end = *str + (strlen(*str) -1);
+    while(end >= *str && isspace((unsigned char) *end)){
+        *end = '\0';
+        end--;
+    }
+
+    printf("the right trimmed string <%s>\n", *str);
+}
+
+void trim(char **str){
+    trim_left(str);
+    trim_right(str);
+}
 
 int monitor_config_read(const char *filepath, monitor_configs *config){
     if (filepath == NULL || config == NULL){
@@ -40,31 +68,32 @@ int monitor_config_read(const char *filepath, monitor_configs *config){
         if (_nptr==NULL && !feof(file)){
             printf("The number of characters in the line is greater than initial buffer capacity <%ld>\n", init_buf_cap);
 
-            short capacity = init_buf_cap/2;
-            char *temp = (char *) realloc(line, init_buf_cap + capacity);
-            if (temp==NULL){
-                perror("realloc");
-                fclose(file);
-                free(line);
-                return -1;
-            }
-            line = temp;
-
+            ssize_t extcap = extend_buf_cap + init_buf_cap;
             int j=1;
             do{
-                printf("number of times the internal fgets ran <%d> with capacity <%d>\n", j, capacity);
+                char *temp = (char *) realloc(line, extcap);
+                if (temp==NULL){
+                    perror("realloc");
+                    fclose(file);
+                    free(line);
+                    return -1;
+                }
+                line = temp;
+
+                printf("number of times the internal fgets ran <%d> with capacity <%d>\n", j, extcap);
                 ssize_t len = strlen(line);
-                if (fgets(line + len, capacity, file)==NULL){
+                if (fgets(line + len, extend_buf_cap, file)==NULL){
                     perror("fegts");
                     fclose(file);
                     free(line);
                     return -1;
                 }
+                extcap += extend_buf_cap;
                 j++;
             }while(!strchr(line, '\n') && !feof(file));
 
         }else{
-            printf("the line is less than or equal to  initial buffer capacity %ld bytes buffer limit\n", init_buf_cap);
+            printf("the line <%d> is less than or equal to  initial buffer capacity %ld bytes buffer limit\n", i, init_buf_cap);
         }
         i++;
         printf("Final full line output <%s>\n", line);
@@ -72,6 +101,9 @@ int monitor_config_read(const char *filepath, monitor_configs *config){
         int len = strlen(line);
         printf("Final length of the line <%d>\n", len);
 
+        trim(&line);
+
+        printf("line after trimming <%s>\n", line);
 
         char *commentPtr = strchr(line, '#');
         if (commentPtr || *line == '\n'){
@@ -93,6 +125,13 @@ int monitor_config_read(const char *filepath, monitor_configs *config){
         char *val = delimiter+1; 
 
         printf("key: <%s>; val: <%s>\n", key, val);
+        char *endptr;
+
+        if (strcmp(key, "temperature_threshold")==0)
+            config->temperature_threshold = strtof(val, &endptr);
+        else if (strcmp(key, "vibration_threshold")==0)
+            config->vibration_threshold= strtof(val, &endptr);
+
     }while(fgets(line, init_buf_cap, file)!=NULL);
 
     if (feof(file))

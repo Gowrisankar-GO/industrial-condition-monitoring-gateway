@@ -27,12 +27,13 @@ int main(void){
         return 1;
     }
 
-    printf("Tempertaure: %.2f\n", sensor_reading.temperature_c);
-    printf("Vibration: %.2f\n", sensor_reading.vibration_g);
+    printf("Tempertaure Reading: %.2f\n", sensor_reading.temperature_c);
+    printf("Vibration Reading: %.2f\n", sensor_reading.vibration_g);
     printf("Timestamp: %ld\n", (long)sensor_reading.timestamp);
 
     printf("=======STARTING SENSOR READING EVALUATION MONITORING=======\n");
-    monitor_status_t monitor_status = monitor_evaluate(&sensor_reading);
+    monitor_status_t monitor_status = monitor_evaluate(&sensor_reading, &monitor_config);
+    printf("monitor_status_int <%d>\n", monitor_status);
 
     if (monitor_status == STATUS_ALERT){
         printf("Monitor status: ALERT\n");
