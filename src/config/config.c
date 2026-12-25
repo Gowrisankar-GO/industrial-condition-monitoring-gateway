@@ -16,6 +16,17 @@ void trim_left(char **str){
     printf("the left trimmed string <%s>\n", *str);
 }
 
+void trim_leftV1(char *str){
+    printf("string passed as argument in trim left is <%s>\n", str);
+    char *start = str;
+    while(*start == ' '){
+        start++;
+    }
+
+    memmove(str, start, strlen(start)+1);
+    printf("the left trimmed string <%s>\n", str);
+}
+
 void trim_right(char **str){
     printf("string passed as argument in trim right is <%s>\n", *str);
 
@@ -28,9 +39,25 @@ void trim_right(char **str){
     printf("the right trimmed string <%s>\n", *str);
 }
 
-void trim(char **str){
-    trim_left(str);
-    trim_right(str);
+void trim_rightV1(char *str){
+    printf("string passed as argument in trim right is <%s>\n", str);
+    int len = strlen(str);
+    if (len == 0){
+        return;
+    }
+
+    char *end = str + (len-1);
+    while(end >= str && isspace((unsigned char) *end)){
+        *end = '\0';
+        end--;
+    }
+
+    printf("the right trimmed string <%s>\n", str);
+}
+
+void trim(char *str){
+    trim_leftV1(str);
+    trim_rightV1(str);
 }
 
 int monitor_config_read(const char *filepath, monitor_configs *config){
@@ -83,7 +110,7 @@ int monitor_config_read(const char *filepath, monitor_configs *config){
                 printf("number of times the internal fgets ran <%d> with capacity <%d>\n", j, extcap);
                 ssize_t len = strlen(line);
                 if (fgets(line + len, extend_buf_cap, file)==NULL){
-                    perror("fegts");
+                    perror("fgets");
                     fclose(file);
                     free(line);
                     return -1;
@@ -101,7 +128,7 @@ int monitor_config_read(const char *filepath, monitor_configs *config){
         int len = strlen(line);
         printf("Final length of the line <%d>\n", len);
 
-        trim(&line);
+        trim(line);
 
         printf("line after trimming <%s>\n", line);
 
@@ -120,9 +147,14 @@ int monitor_config_read(const char *filepath, monitor_configs *config){
         }
 
         *delimiter = '\0';
+
         char *key = line;
 
+        trim_rightV1(key);
+
         char *val = delimiter+1; 
+
+        trim_leftV1(val);
 
         printf("key: <%s>; val: <%s>\n", key, val);
         char *endptr;
