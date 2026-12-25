@@ -1,17 +1,24 @@
 #include <stdio.h>
 #include "sensor/sensor.h"
 #include "monitor/monitor.h"
-#include "config/config.h"
+#include "config/monitor.h"
+#include "config/common.h"
 
 int main(void){
     printf("=======INITIALIZING INDUSTRIAL CONDITION MONITORING GATEWAY=======\n");
 
     printf("=======STARTING LOADING THE MONITORING CONFIGURATIONS=======\n");
-    char *filepath = "config/monitor.conf";
-    monitor_configs monitor_config;
-    int conf_res = monitor_config_read(filepath, &monitor_config);
-    if (conf_res == -1){
+    char *filepath = "config/config.conf";
+    int res = config_init(filepath);
+     if (res == -1){
         printf("failed to load the monitor config file");
+        return 1;
+    }
+
+    monitor_configs monitor_config;
+    res = monitor_config_get(&monitor_config);
+    if (res == -1){
+        printf("failed to get the monitor config details");
         return 1;
     }
 
@@ -20,9 +27,9 @@ int main(void){
 
     printf("========STARTING SENSOR READING========\n");
     sensor_reading_t sensor_reading;
-    int result = sensor_read(&sensor_reading);
+    res = sensor_read(&sensor_reading);
 
-    if (result ==-1){
+    if (res ==-1){
         printf("failed to read sensor data\n");
         return 1;
     }
@@ -41,5 +48,6 @@ int main(void){
         printf("Monitor status: NORMAL\n");
     }
 
+    config_cleanup();
     return 0;
 }

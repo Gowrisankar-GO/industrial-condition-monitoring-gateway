@@ -1,4 +1,5 @@
 #include "monitor/monitor.h"
+#include <stdio.h>
 
 monitor_status_t monitor_evaluate(const sensor_reading_t *sensor_reading, const monitor_configs *config){
     if (sensor_reading==NULL || config == NULL){

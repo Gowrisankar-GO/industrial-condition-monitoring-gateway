@@ -1,14 +1,20 @@
 #include <stdio.h>
 #include <assert.h>
 #include "monitor/monitor.h"
-#include "config/config.h"
+#include "config/common.h"
+#include "config/monitor.h"
 
 int main(void){
-    
-    char *filepath = "config/monitor.conf";
+    char *filepath = "config/config.conf";
+    int res = config_init(filepath);
+    if (res == -1){
+        printf("Failed to read the config\n");
+        return 1;
+    }
+
     monitor_configs config;
-    int conf_res = monitor_config_read(filepath, &config);
-    if (conf_res ==-1){
+    res = monitor_config_get(&config);
+    if (res ==-1){
         printf("Failed to read the monitoring config\n");
         return 1;
     }
@@ -46,5 +52,6 @@ int main(void){
 
     printf("\n=======All test cases are passed=======\n");
 
+    config_cleanup();
     return 0;
 }

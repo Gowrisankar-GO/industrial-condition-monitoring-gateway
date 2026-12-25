@@ -6,7 +6,7 @@ TARGET = build/icmg
 
 TEST_TARGET = build/test_icmg
 
-COMMON_SOURCES = src/config/config.c src/sensor/sensor.c src/monitor/monitor.c
+COMMON_SOURCES = src/config/config.c src/config/monitor.c src/sensor/sensor.c src/monitor/monitor.c
 
 SOURCES = $(COMMON_SOURCES) src/main.c
 

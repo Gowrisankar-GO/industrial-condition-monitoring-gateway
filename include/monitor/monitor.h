@@ -2,7 +2,7 @@
 #define MONITOR_H
 
 #include "sensor/sensor.h"
-#include "config/config.h"
+#include "config/monitor.h"
 
 typedef enum{
     STATUS_NORMAL,

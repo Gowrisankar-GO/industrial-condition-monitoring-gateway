@@ -1,11 +1,14 @@
-#include "config/config.h"
+#include "config/common.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
 #include <ctype.h>
 
-const ssize_t init_buf_cap = 32;
-const ssize_t extend_buf_cap = init_buf_cap/2;
+static const ssize_t init_buf_cap = 32;
+static const ssize_t extend_buf_cap = init_buf_cap/2;
+
+static config_container_t *config_entries = NULL;
+static int config_count = 0;
 
 void trim_left(char **str){
     printf("string passed as argument in trim left is <%s>\n", *str);
@@ -60,8 +63,8 @@ void trim(char *str){
     trim_rightV1(str);
 }
 
-int monitor_config_read(const char *filepath, monitor_configs *config){
-    if (filepath == NULL || config == NULL){
+int config_init(const char *filepath){
+    if (filepath == NULL){
         return -1;
     }
 
@@ -107,7 +110,7 @@ int monitor_config_read(const char *filepath, monitor_configs *config){
                 }
                 line = temp;
 
-                printf("number of times the internal fgets ran <%d> with capacity <%d>\n", j, extcap);
+                printf("number of times the internal fgets ran <%d> with capacity <%ld>\n", j, extcap);
                 ssize_t len = strlen(line);
                 if (fgets(line + len, extend_buf_cap, file)==NULL){
                     perror("fgets");
@@ -133,7 +136,7 @@ int monitor_config_read(const char *filepath, monitor_configs *config){
         printf("line after trimming <%s>\n", line);
 
         char *commentPtr = strchr(line, '#');
-        if (commentPtr || *line == '\n'){
+        if (commentPtr || *line == '\n' || *line == '\0'){
             continue;
         }
 
@@ -148,21 +151,35 @@ int monitor_config_read(const char *filepath, monitor_configs *config){
 
         *delimiter = '\0';
 
-        char *key = line;
+        char *key = strdup(line);
 
         trim_rightV1(key);
 
-        char *val = delimiter+1; 
+        char *val = strdup(delimiter+1); 
 
         trim_leftV1(val);
 
         printf("key: <%s>; val: <%s>\n", key, val);
-        char *endptr;
+    
+        config_entries = (config_container_t *) realloc(config_entries, (config_count+1) * sizeof(config_container_t));
 
-        if (strcmp(key, "temperature_threshold")==0)
-            config->temperature_threshold = strtof(val, &endptr);
-        else if (strcmp(key, "vibration_threshold")==0)
-            config->vibration_threshold= strtof(val, &endptr);
+        if (!config_entries){
+            perror("config entries realloc");
+            fclose(file);
+            free(line);
+            return -1;
+        }
+
+        config_entries[config_count].key = key;
+        config_entries[config_count].val = val;
+
+        config_count++;
+
+        //  char *endptr;
+        // if (strcmp(key, "temperature_threshold")==0)
+        //     config->temperature_threshold = strtof(val, &endptr);
+        // else if (strcmp(key, "vibration_threshold")==0)
+        //     config->vibration_threshold= strtof(val, &endptr);
 
     }while(fgets(line, init_buf_cap, file)!=NULL);
 
@@ -172,4 +189,41 @@ int monitor_config_read(const char *filepath, monitor_configs *config){
     fclose(file);
     free(line);
     return 0;
+}
+
+const char *config_get(char *keyname, char **val){
+    int i=0;
+    while(i<config_count){
+        if (strcmp(keyname, config_entries[i].key)){
+            *val = config_entries[i].val;
+            return config_entries[i].val;
+        }
+        i++;
+    }
+    return NULL;
+}
+
+const float *config_get_float(char *keyname, float *val){
+    char *strval;
+    config_get(keyname, &strval);
+    printf("Returned raw string val in the config_get_float <%s>\n", strval);
+
+    char *endptr;
+    *val = strtof(strval, &endptr);
+
+    return val;
+}
+
+void config_cleanup(void){
+    for(int i =0; i<config_count; i++){
+        free(config_entries[i].key);
+        free(config_entries[i].val);
+
+        config_entries[i].key = NULL;
+        config_entries[i].val = NULL;
+    }
+
+    free(config_entries);
+    config_entries = NULL;
+    config_count = 0;
 }
